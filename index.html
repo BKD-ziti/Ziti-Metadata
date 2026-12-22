@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ziti Metadata — decide what your video says before you post it</title>
+  <meta name="description" content="See the metadata inside an MP4 or MOV export, write what you want it to say, and save a clean copy. Runs in your browser. Nothing is uploaded and nothing is re-encoded.">
+  <meta name="theme-color" content="#EDF0F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121517" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="Ziti Metadata">
+  <meta property="og:description" content="Decide what your video says before you post it. Private, in-browser, lossless.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/fonts.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script type="module" src="assets/js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#load">Skip to the tool</a>
+
+  <header class="masthead">
+    <a class="wordmark" href="./" aria-label="Ziti Metadata, home">
+      <span class="wordmark__name">Ziti Metadata</span>
+      <span class="wordmark__by">by BKDziti</span>
+    </a>
+    <nav class="masthead__nav" aria-label="Site">
+      <a href="#notes">What helps reach</a>
+      <a href="https://github.com/BKD-ziti/Ziti-Metadata/blob/main/RESEARCH.md" rel="noopener">Research</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="intro" aria-labelledby="intro-title">
+      <div class="intro__copy">
+        <h1 id="intro-title">Your export has a label on it. <span>Decide what it says.</span></h1>
+        <p class="intro__lede">Edited videos lose the camera's details and pick up the editor's. Load one to see what it's carrying, write what you want it to say, and save a copy.</p>
+        <p class="intro__promise">The video is never re-encoded and never leaves this device.</p>
+      </div>
+
+      <div class="intro__load" id="load">
+        <label class="drop" for="file" id="drop">
+          <input class="drop__input" id="file" type="file" accept="video/mp4,video/quicktime,video/x-m4v,video/*,.mp4,.mov,.m4v">
+          <span class="drop__title">Choose a video</span>
+          <span class="drop__sub">or drop an MP4 or MOV here</span>
+        </label>
+        <p class="drop__hint">On iPhone, choosing from Photos can hand the browser a compressed copy. Save the export to Files first and choose it from there.</p>
+        <p class="drop__error" id="load-error" role="alert" hidden></p>
+      </div>
+
+      <div class="filebar" id="filebar" hidden>
+        <div class="filebar__meta">
+          <span class="filebar__name" id="file-name"></span>
+          <span class="filebar__size" id="file-size"></span>
+        </div>
+        <label class="button button--quiet" for="file">Choose another</label>
+      </div>
+    </section>
+
+    <section class="strips" aria-label="Edge print: what the file says, before and after">
+      <figure class="strip" id="strip-before">
+        <figcaption class="strip__label">As exported</figcaption>
+        <div class="strip__film"><p class="strip__print" id="print-before">Load a video · its label prints here · nothing leaves this device ·</p></div>
+      </figure>
+      <figure class="strip strip--after" id="strip-after" hidden>
+        <figcaption class="strip__label">As saved</figcaption>
+        <div class="strip__film"><p class="strip__print" id="print-after"></p></div>
+      </figure>
+    </section>
+
+    <div class="workspace" id="workspace" hidden>
+      <section class="panel panel--read" aria-labelledby="read-title">
+        <header class="panel__head">
+          <h2 id="read-title">Read</h2>
+          <p>What this file says now.</p>
+        </header>
+        <dl class="facts" id="facts"></dl>
+
+        <h3 class="panel__sub">Tells</h3>
+        <p class="panel__note">Details that point to the editing app, or share more than you meant to.</p>
+        <ul class="tells" id="tells"></ul>
+
+        <details class="everything">
+          <summary>Every tag in the file</summary>
+          <div id="all-tags"></div>
+        </details>
+      </section>
+
+      <section class="panel panel--write" aria-labelledby="write-title">
+        <header class="panel__head">
+          <h2 id="write-title">Write</h2>
+          <p>What it should say.</p>
+        </header>
+
+        <form id="form" novalidate autocomplete="off">
+          <fieldset class="group group--original">
+            <legend>Start from the original clip</legend>
+            <p class="group__note">Load the untouched clip you filmed. Its camera, date and place are copied over, so the details are true.</p>
+            <div class="row row--actions">
+              <label class="button" for="original">Choose original clip</label>
+              <input class="visually-hidden" id="original" type="file" accept="video/mp4,video/quicktime,video/*,.mp4,.mov,.m4v">
+              <label class="check check--inline"><input type="checkbox" id="copy-location"> <span>Copy its location too</span></label>
+            </div>
+            <p class="group__result" id="original-result" aria-live="polite"></p>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend>Filmed on</legend>
+            <div class="grid-3">
+              <div class="field">
+                <label for="f-make">Make</label>
+                <input id="f-make" list="makes" placeholder="Apple" spellcheck="false">
+                <datalist id="makes"></datalist>
+              </div>
+              <div class="field">
+                <label for="f-model">Model</label>
+                <input id="f-model" list="models" placeholder="iPhone 16 Pro" spellcheck="false">
+                <datalist id="models"></datalist>
+              </div>
+              <div class="field">
+                <label for="f-software">Software version</label>
+                <input id="f-software" placeholder="26.1" spellcheck="false" aria-describedby="software-hint">
+              </div>
+            </div>
+            <p class="group__note" id="software-hint">Leave a field empty to leave it out.</p>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend>When</legend>
+            <div class="grid-2">
+              <div class="field">
+                <label for="f-date">Date and time</label>
+                <input id="f-date" type="datetime-local" step="1">
+              </div>
+              <div class="field">
+                <label for="f-tz">Time zone</label>
+                <select id="f-tz"></select>
+              </div>
+            </div>
+            <div class="chips" role="group" aria-label="Fill the date from">
+              <button type="button" class="chip" data-date="file">File's saved time</button>
+              <button type="button" class="chip" data-date="now">Now</button>
+              <button type="button" class="chip" data-date="clear">Clear</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend>Where</legend>
+            <div class="grid-3">
+              <div class="field">
+                <label for="f-lat">Latitude</label>
+                <input id="f-lat" inputmode="decimal" placeholder="34.0522">
+              </div>
+              <div class="field">
+                <label for="f-lon">Longitude</label>
+                <input id="f-lon" inputmode="decimal" placeholder="-118.2437">
+              </div>
+              <div class="field">
+                <label for="f-alt">Altitude (m)</label>
+                <input id="f-alt" inputmode="decimal" placeholder="optional">
+              </div>
+            </div>
+            <div class="chips" role="group" aria-label="Location">
+              <button type="button" class="chip" id="use-location">Use my location</button>
+              <button type="button" class="chip" id="clear-location">Clear</button>
+              <a class="chip chip--link" id="map-link" href="#" target="_blank" rel="noopener" hidden>View on map</a>
+            </div>
+            <p class="group__note" id="location-note">Leave empty to keep the place private. Anyone with the file can read it.</p>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend>Credits</legend>
+            <div class="grid-2">
+              <div class="field">
+                <label for="f-title">Title</label>
+                <input id="f-title">
+              </div>
+              <div class="field">
+                <label for="f-artist">Creator</label>
+                <input id="f-artist" placeholder="BKDziti">
+              </div>
+              <div class="field field--wide">
+                <label for="f-description">Description</label>
+                <textarea id="f-description" rows="2"></textarea>
+              </div>
+              <div class="field">
+                <label for="f-copyright">Copyright</label>
+                <input id="f-copyright" placeholder="© 2026 BKDziti LLC">
+              </div>
+              <div class="field">
+                <label for="f-keywords">Keywords</label>
+                <input id="f-keywords" placeholder="tacos, pop-up, los angeles">
+              </div>
+            </div>
+            <p class="group__note">Platforms don't show these. They travel with the file, so a copy that gets passed around still says who made it.</p>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend>Clean up</legend>
+            <label class="check"><input type="checkbox" id="o-wipe" checked> <span><strong>Start clean</strong> Remove the file's existing tags, then write only what's above.</span></label>
+            <label class="check"><input type="checkbox" id="o-editor" checked> <span><strong>Remove editor tells</strong> CapCut export records, TikTok tags, encoder names and settings.</span></label>
+            <label class="check"><input type="checkbox" id="o-gps" checked> <span><strong>Remove existing GPS</strong> Unless you set a location above.</span></label>
+            <label class="check"><input type="checkbox" id="o-dates" checked> <span><strong>Set the container clocks</strong> Writes the date into the track headers too, so camera rolls sort it correctly.</span></label>
+            <label class="check"><input type="checkbox" id="o-provenance" checked> <span><strong>Keep AI and provenance records</strong> C2PA Content Credentials and XMP. Platforms read these for AI labels. If the video has realistic AI content, you have to disclose it either way.</span></label>
+            <label class="check" id="platform-toggle" hidden><input type="checkbox" id="o-platform" checked> <span><strong>Keep Instagram Edits tags</strong> Instagram has said Reels made in Edits get a small, temporary boost.</span></label>
+          </fieldset>
+
+          <details class="group group--advanced">
+            <summary>Advanced</summary>
+            <div class="grid-2">
+              <div class="field">
+                <label for="o-layout">Tag layout</label>
+                <select id="o-layout">
+                  <option value="match">Match the device</option>
+                  <option value="all">Every format (most compatible)</option>
+                  <option value="apple">Apple QuickTime keys only</option>
+                  <option value="android">Classic QuickTime + iTunes</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="o-handlers">Track labels</label>
+                <select id="o-handlers">
+                  <option value="auto">Match the device</option>
+                  <option value="keep">Leave as they are</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-encoder">Encoder tag</label>
+                <input id="f-encoder" placeholder="empty: none" spellcheck="false">
+              </div>
+              <div class="field">
+                <label for="f-comment">Comment</label>
+                <input id="f-comment">
+              </div>
+            </div>
+            <label class="check"><input type="checkbox" id="o-faststart"> <span><strong>Fast start</strong> Puts the index at the front of the file. Helps web playback; makes no difference to reach.</span></label>
+          </details>
+
+          <fieldset class="group">
+            <legend>Saved as</legend>
+            <div class="field">
+              <label for="f-filename">File name</label>
+              <input id="f-filename" spellcheck="false" aria-describedby="filename-note">
+            </div>
+            <p class="group__note" id="filename-note">YouTube uses the file name as the starting title.</p>
+          </fieldset>
+
+          <div class="prefs">
+            <button type="button" class="button button--quiet" id="remember">Remember credits and switches</button>
+            <button type="button" class="button button--quiet" id="forget" hidden>Forget</button>
+            <span class="prefs__status" id="prefs-status" aria-live="polite"></span>
+          </div>
+        </form>
+
+        <section class="changes" aria-labelledby="changes-title">
+          <h3 class="panel__sub" id="changes-title">Changes on save</h3>
+          <div id="changes"></div>
+        </section>
+      </section>
+
+      <section class="panel panel--check" aria-labelledby="check-title">
+        <header class="panel__head">
+          <h2 id="check-title">Check</h2>
+          <p>How each platform will receive this file. Metadata can't fix these; your export settings can.</p>
+        </header>
+        <div id="checks"></div>
+      </section>
+    </div>
+
+    <div class="savebar" id="savebar" hidden>
+      <p class="savebar__summary" id="save-summary"></p>
+      <div class="savebar__actions">
+        <button type="button" class="button button--primary" id="save">Save video</button>
+        <button type="button" class="button" id="share" hidden>Share</button>
+      </div>
+      <p class="savebar__status" id="save-status" role="status" aria-live="polite"></p>
+    </div>
+
+    <section class="notes" id="notes" aria-labelledby="notes-title">
+      <h2 id="notes-title">What actually helps a video travel</h2>
+      <p class="notes__lede">Before building this we read what the platforms have said and what's been tested. The short version:</p>
+      <ul class="notes__list">
+        <li><strong>No platform says camera metadata affects ranking.</strong> Instagram, TikTok and YouTube re-encode uploads and drop most tags. Faking an iPhone label won't move reach; true tags keep your archive and credits straight.</li>
+        <li><strong>Originality is a ranking signal.</strong> Instagram stops recommending accounts that mostly repost, and TikTok keeps unoriginal re-uploads out of For You. Post your own masters, not downloads with another app's watermark.</li>
+        <li><strong>Some tags change what viewers see.</strong> CapCut's export record is what adds TikTok's template link. C2PA and IPTC AI tags trigger "AI info" and "AI-generated" labels. If the content is realistic AI, label it yourself.</li>
+        <li><strong>Instagram's Edits app gets a small boost, for now.</strong> Adam Mosseri said so in 2025, and warned that running other content through Edits is something they check for.</li>
+        <li><strong>Export quality outlasts any tag.</strong> 1080×1920, a constant 30 or 60 fps, H.264, SDR unless you've checked HDR on the platform, and enough bitrate that the platform's re-encode starts clean.</li>
+      </ul>
+      <p><a href="https://github.com/BKD-ziti/Ziti-Metadata/blob/main/RESEARCH.md" rel="noopener">Read the research and sources</a></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Made by BKDziti. Your video is read and rewritten inside this browser tab; nothing is uploaded. Works offline once loaded.</p>
+    <p><a href="https://github.com/BKD-ziti/Ziti-Metadata" rel="noopener">Source on GitHub</a></p>
+  </footer>
+</body>
+</html>
